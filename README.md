@@ -6,6 +6,19 @@ A full-stack MERN application for tracking service incidents and managing deploy
 
 ## Features
 
+### Authentication and Access
+- User registration and login with email and password
+- Password hashing using bcrypt
+- JWT-based authentication for protected API routes
+- Frontend login/register flow and logout
+- Axios request interceptor attaches the stored JWT to API requests
+
+### Activity Logging
+- Record successful incident create, update, and delete actions
+- View recent activity through the protected Activity Logs API
+- Activity records include action/resource details and timestamps
+
+
 ### Incident Management
 - Create, view, update, and delete incidents
 - Track incident title, service, severity, status, description, and assignee
@@ -43,7 +56,7 @@ A full-stack MERN application for tracking service incidents and managing deploy
 | Express.js | REST API |
 | MongoDB Atlas | Cloud database |
 | Mongoose | MongoDB schema and data validation |
-| Postman | API testing |
+| bcryptjs | Password hashing |\n| jsonwebtoken | JWT authentication |\n| Postman | API testing |
 | Git & GitHub | Version control and repository hosting |
 
 ## Architecture
@@ -68,7 +81,7 @@ The frontend communicates with the backend using JSON over HTTP. The backend val
 CloudOps/
 ├── client/                     # React + Vite frontend
 │   ├── src/
-│   │   ├── App.jsx             # Dashboard and UI workflows
+│   │   ├── App.jsx             # Auth screens, dashboard and UI workflows\n│   │   ├── api.js               # Axios client with JWT interceptor
 │   │   ├── App.css             # Dashboard styling
 │   │   ├── index.css
 │   │   └── main.jsx
@@ -208,7 +221,7 @@ Manual frontend and API checks were performed during development.
 - Incident data and updated status persist after browser refresh
 - Incident deletion removes the record from the UI/database
 - Deployment search, environment/status filters, and Clear Filters work
-- Deployment status update persists after browser refresh
+- Deployment status update persists after browser refresh\n- Authenticated dashboard access and logout flow checked in the frontend\n- Activity Logs view checked in the frontend
 
 ### API Checks
 - Incident creation returns `201 Created`
@@ -280,14 +293,14 @@ Code0 findings were reviewed alongside independent manual testing and code inspe
 
 ## Future Improvements
 
-- User authentication and role-based permissions
+- Role-based permissions and per-user resource isolation
 - Automated unit and integration tests
 - Improved frontend loading and API error recovery
 - Duplicate-submission prevention
 - Deployment schema length limits and request allowlisting
 - Live monitoring and alert integrations
 - CI/CD integration for deployment automation
-- Audit history and incident activity timeline
+- Expand activity/audit history to cover deployment operations and additional events
 
 ## Author
 
