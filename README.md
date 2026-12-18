@@ -224,22 +224,36 @@ These are manual checks performed using the UI and Postman, not an automated tes
 
 ## Screenshots
 
-Add screenshots of the running application here before final submission.
+### Dashboard Overview
+![CloudOps Dashboard](Screenshots/Dashboard.png)
 
-Suggested screenshots:
+### Incident Management
+![Incident Management](Screenshots/Incident.png)
 
-- Dashboard overview
-- Incident list with search and filter controls
-- Create Incident form
-- Deployment list with environment and status filters
-- Postman successful API response
-- Postman invalid-ID or validation error response
+### Create Incident
+![Create Incident Modal](Screenshots/create-incident.webp)
 
-Save screenshots in a `screenshots/` folder and reference them like this:
+### Incidents with Multiple Records
+![Incidents List](Screenshots/incidents-populated.webp)
 
-```markdown
-![CloudOps Dashboard](screenshots/dashboard.png)
-```
+### Deployment Management
+![Deployment Management](Screenshots/deployments.webp)
+
+### Create Deployment
+![Create Deployment Modal](Screenshots/create-deployment.webp)
+
+### Deployment Created Successfully
+![Deployments Populated](Screenshots/deployments-populated.webp)
+
+### Deployment Status Management
+![Deployment Status Management](Screenshots/deployment-status-management.webp)
+
+### Incident Search and Filters
+![Incident Filters](Screenshots/incident-filters.webp)
+
+### Deployment Search and Filters
+![Deployment Filters](Screenshots/deployment-filters.webp)
+
 
 ## AI-Assisted Development (Code0)
 
