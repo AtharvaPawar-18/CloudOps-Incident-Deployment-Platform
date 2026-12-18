@@ -1,4 +1,3 @@
-
 # CloudOps Incident & Deployment Management Platform
 
 A full-stack MERN application for tracking service incidents and managing deployment records through a dashboard and REST API.
@@ -86,7 +85,7 @@ CloudOps/
 │   ├── package.json
 │   └── .env                    # Local environment file (not committed)
 ├── postman/                    # Postman workspace/export files
-├── screenshots/                 # Application screenshots (add before submission)
+├── Screenshots/                 # Application screenshots
 ├── .gitignore
 └── README.md
 ```
@@ -219,6 +218,10 @@ Manual frontend and API checks were performed during development.
 - Updated status and assignee persist in MongoDB
 - Invalid incident ID returns `400 Bad Request`
 - Invalid deployment ID returns `400 Bad Request`
+- Deployment creation returns `201 Created`
+- Invalid deployment data returns `400 Bad Request`
+- Deployment GET retrieval returns `200 OK`
+- Retrieved deployment fields match persisted data
 
 These are manual checks performed using the UI and Postman, not an automated test suite.
 
@@ -254,28 +257,34 @@ These are manual checks performed using the UI and Postman, not an automated tes
 ### Deployment Search and Filters
 ![Deployment Filters](Screenshots/deployment-filters.webp)
 
-
 ## AI-Assisted Development (Code0)
 
-The assessment requires documenting genuine Code0 usage. The following task was performed using Code0 and independently verified.
+The project assessment requires documenting genuine Code0 usage and independently verifying the results. The following tasks were performed during development and review.
 
 | Task | What I asked Code0 to help with | What I checked independently | Outcome |
 |---|---|---|---|
-| 1 | Review Incident CRUD routes and Mongoose schema for input validation, security, and error handling | Tested incident creation (201), empty PATCH rejection (400), valid status update (200), and GET retrieval in Postman. Confirmed updated status and assignee persisted in MongoDB | Added an allowlist for incident fields, request body validation, empty PATCH rejection, and improved error handling for invalid IDs, validation errors, and unexpected server failures |
+| 1 | Review Incident CRUD routes and Mongoose schema for input validation, security, and error handling | Tested incident creation (201), empty PATCH rejection (400), valid status update (200), and GET retrieval in Postman. Confirmed updated status and assignee persisted in MongoDB. | Added an allowlist for incident fields, request body validation, empty PATCH rejection, and improved error handling for invalid IDs, validation errors, and unexpected server failures. |
+| 2 | Review Deployment CRUD routes and Mongoose schema for security risks, input validation, and error handling | Tested valid deployment creation (201), invalid data (400), invalid MongoDB ID (400), and GET retrieval (200). Verified returned fields matched persisted MongoDB data. | Code0 identified missing authentication/authorization, missing text field length limits, request body allowlisting opportunities, and inconsistent error responses. This was a review task; no files were changed. |
+| 3 | Review React frontend API integration, loading/error states, duplicate submissions, connection status, and form validation in `client/src/App.jsx` | Production build passed. Code inspection confirmed existing required-field validation, create success notifications, API response insertion, and initial fetch persistence. Lint reported `react-hooks/set-state-in-effect` at `App.jsx:77` and backup file `AppBackup.jsx:72`. Browser-level tests for offline/restart, duplicate submissions, and form behavior could not be performed due to missing UI automation tooling. | Code0 identified incomplete deployment loading/error states, missing retry behavior, duplicate submission risk, modal errors obscured by the overlay, static API connection status, and insufficient whitespace/length validation. This was a review task; no files were changed. |
 
-Additional Code0 tasks should be documented only after they have actually been performed and independently verified.
+Code0 findings were reviewed alongside independent manual testing and code inspection. Review recommendations are not represented as implemented fixes unless specifically verified.
 
 ## Known Limitations
 
 - Deployment records are tracked in the application; the app does not deploy software to cloud environments.
 - Incident records are entered and managed in the app; it does not ingest live alerts from infrastructure or monitoring services.
 - Authentication and role-based access control are not currently implemented.
+- Deployment API routes are not protected by authentication or authorization and should not be exposed to untrusted users.
 - Testing is currently manual through the UI and Postman; an automated unit/integration test suite is not included.
+- Some frontend loading, error recovery, and duplicate-submission handling improvements remain identified review recommendations.
 
 ## Future Improvements
 
 - User authentication and role-based permissions
 - Automated unit and integration tests
+- Improved frontend loading and API error recovery
+- Duplicate-submission prevention
+- Deployment schema length limits and request allowlisting
 - Live monitoring and alert integrations
 - CI/CD integration for deployment automation
 - Audit history and incident activity timeline
