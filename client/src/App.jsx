@@ -1,15 +1,17 @@
 
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "./api";
 import "./App.css";
-
-const API_URL = "http://localhost:5000/api/incidents";
-const DEPLOYMENT_API_URL = "http://localhost:5000/api/deployments";
 
 function App() {
   const [incidents, setIncidents] = useState([]);
   const [deployments, setDeployments] = useState([]);
   const [currentPage, setCurrentPage] = useState("Incidents");
+
+  const [token, setToken] = useState(localStorage.getItem("token"));
+  const [authPage, setAuthPage] = useState("login");
+  const [authForm, setAuthForm] = useState({ name: "", email: "", password: "" });
+  const [activityLogs, setActivityLogs] = useState([]);
 
   const [search, setSearch] = useState("");
   const [severityFilter, setSeverityFilter] = useState("All");
@@ -47,7 +49,7 @@ function App() {
       setLoading(true);
       setError("");
 
-      const response = await axios.get(API_URL);
+      const response = await api.get("/incidents");
       setIncidents(response.data.data || []);
     } catch (err) {
       setError(
@@ -62,7 +64,7 @@ function App() {
   // Fetch deployments
   const fetchDeployments = async () => {
     try {
-      const response = await axios.get(DEPLOYMENT_API_URL);
+      const response = await api.get("/deployments");
       setDeployments(response.data.data || []);
     } catch (err) {
       setError(
@@ -72,11 +74,83 @@ function App() {
     }
   };
 
-  // Load both modules when app starts
+  const fetchActivityLogs = async () => {
+    try {
+      const response = await api.get("/activity");
+      setActivityLogs(response.data.data || []);
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to fetch activity logs.");
+    }
+  };
+
+  // Load protected data after login
   useEffect(() => {
-    fetchIncidents();
-    fetchDeployments();
-  }, []);
+    if (token) {
+      fetchIncidents();
+      fetchDeployments();
+      fetchActivityLogs();
+    } else {
+      setLoading(false);
+    }
+  }, [token]);
+
+  const handleAuthChange = (e) => setAuthForm({ ...authForm, [e.target.name]: e.target.value });
+
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+    try {
+      const endpoint = authPage === "login" ? "/auth/login" : "/auth/register";
+      const payload = authPage === "login" ? { email: authForm.email, password: authForm.password } : authForm;
+      const response = await api.post(endpoint, payload);
+      if (authPage === "register") {
+        setSuccess("Account created. Please log in.");
+        setAuthPage("login");
+        setAuthForm({ name: "", email: authForm.email, password: "" });
+        return;
+      }
+      const receivedToken = response.data.token;
+      if (!receivedToken) throw new Error("Login response did not include a token.");
+      localStorage.setItem("token", receivedToken);
+      setToken(receivedToken);
+      setSuccess("Logged in successfully.");
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Authentication failed.");
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    setToken(null);
+    setIncidents([]);
+    setDeployments([]);
+    setActivityLogs([]);
+    setCurrentPage("Incidents");
+    setError("");
+    setSuccess("");
+  };
+
+  if (!token) {
+    return (
+      <div className="app-container" style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>
+        <div className="table-card" style={{ width: "min(440px, 92vw)", padding: "32px" }}>
+          <div className="brand" style={{ marginBottom: "24px" }}><div className="brand-logo">C</div><div><h2>CloudOps</h2><p>Infrastructure Platform</p></div></div>
+          <h1>{authPage === "login" ? "Welcome back" : "Create your account"}</h1>
+          <p className="page-description">{authPage === "login" ? "Sign in to manage incidents and deployments." : "Register to access your CloudOps workspace."}</p>
+          {error && <div className="error-message">{error}</div>}
+          {success && <div className="success-message">{success}</div>}
+          <form onSubmit={handleAuthSubmit}>
+            {authPage === "register" && <><label>Name</label><input name="name" required value={authForm.name} onChange={handleAuthChange} placeholder="Your name" /></>}
+            <label>Email</label><input name="email" type="email" required value={authForm.email} onChange={handleAuthChange} placeholder="you@example.com" />
+            <label>Password</label><input name="password" type="password" required minLength="6" value={authForm.password} onChange={handleAuthChange} placeholder="Password" />
+            <button type="submit" className="primary-button" style={{ width: "100%", marginTop: "18px" }}>{authPage === "login" ? "Login" : "Register"}</button>
+          </form>
+          <p style={{ marginTop: "18px" }}>{authPage === "login" ? "Don't have an account? " : "Already registered? "}<button type="button" className="secondary-button" onClick={() => { setAuthPage(authPage === "login" ? "register" : "login"); setError(""); setSuccess(""); }}>{authPage === "login" ? "Register" : "Login"}</button></p>
+        </div>
+      </div>
+    );
+  }
 
   // Incident statistics
   const totalIncidents = incidents.length;
@@ -164,7 +238,7 @@ function App() {
       setError("");
       setSuccess("");
 
-      const response = await axios.post(API_URL, {
+      const response = await api.post("/incidents", {
         ...form,
         status: "Open",
         assignedTo: "Unassigned",
@@ -208,8 +282,8 @@ function App() {
       setError("");
       setSuccess("");
 
-      const response = await axios.patch(`${API_URL}/${id}`, {
-        status: nextStatus,
+      const response = await api.patch(`/incidents/${id}`, {
+      status: nextStatus,
       });
 
       setIncidents((prev) =>
@@ -239,7 +313,7 @@ function App() {
       setError("");
       setSuccess("");
 
-      await axios.delete(`${API_URL}/${id}`);
+      await api.delete(`/incidents/${id}`);
 
       setIncidents((prev) =>
         prev.filter((incident) => incident._id !== id)
@@ -262,10 +336,10 @@ function App() {
       setError("");
       setSuccess("");
 
-      const response = await axios.post(DEPLOYMENT_API_URL, {
-        ...deploymentForm,
-        status: "Pending",
-      });
+      const response = await api.post("/deployments", {
+  ...deploymentForm,
+  status: "Pending",
+});
 
       setDeployments((prev) => [response.data.data, ...prev]);
 
@@ -293,10 +367,10 @@ function App() {
       setError("");
       setSuccess("");
 
-      const response = await axios.patch(
-        `${DEPLOYMENT_API_URL}/${id}`,
-        { status }
-      );
+      const response = await api.patch(
+  `/deployments/${id}`,
+  { status }
+);
 
       setDeployments((prev) =>
         prev.map((deployment) =>
@@ -325,7 +399,7 @@ function App() {
       setError("");
       setSuccess("");
 
-      await axios.delete(`${DEPLOYMENT_API_URL}/${id}`);
+      await api.delete(`/deployments/${id}`);
 
       setDeployments((prev) =>
         prev.filter((deployment) => deployment._id !== id)
@@ -449,6 +523,7 @@ function App() {
             <span className="connection-dot"></span>
             Connected to API
             <div className="avatar">AP</div>
+            <button type="button" className="secondary-button" onClick={handleLogout}>Logout</button>
           </div>
         </header>
 
@@ -827,8 +902,19 @@ function App() {
             </>
           )}
 
+          {/* Activity Logs */}
+          {currentPage === "Activity Logs" && (
+            <div className="table-card">
+              <div className="table-heading"><div><h3>Recent Activity</h3><p>Audit trail of actions performed in CloudOps</p></div><button className="secondary-button" onClick={fetchActivityLogs}>Refresh</button></div>
+              <div className="table-wrapper"><table>
+                <thead><tr><th>USER</th><th>ACTION</th><th>RESOURCE</th><th>DETAILS</th><th>TIME</th></tr></thead>
+                <tbody>{activityLogs.length === 0 ? <tr><td colSpan="5" className="empty-state">No activity logs found.</td></tr> : activityLogs.map((log) => <tr key={log._id}><td>{log.user?.name || log.user?.email || "User"}</td><td>{log.action}</td><td>{log.resource}</td><td>{log.details || log.resourceId || "—"}</td><td>{formatDate(log.createdAt)}</td></tr>)}</tbody>
+              </table></div>
+            </div>
+          )}
+
           {/* Other pages */}
-          {!isIncidentPage && !isDeploymentPage && (
+          {!isIncidentPage && !isDeploymentPage && currentPage !== "Activity Logs" && (
             <div className="table-card">
               <div className="table-heading">
                 <div>

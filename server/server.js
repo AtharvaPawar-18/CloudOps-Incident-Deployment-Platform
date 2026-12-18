@@ -6,6 +6,8 @@ require("dotenv").config();
 
 const incidentRoutes = require("./routes/incidentRoutes");
 const deploymentRoutes = require("./routes/deploymentRoutes");
+const authRoutes = require("./routes/authRoutes");
+const activityRoutes = require("./routes/activityRoutes");
 
 const app = express();
 
@@ -13,9 +15,16 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Authentication middleware
+const authMiddleware = require("./middleware/authMiddleware");
+
 // API Routes
-app.use("/api/incidents", incidentRoutes);
-app.use("/api/deployments", deploymentRoutes);
+app.use("/api/auth", authRoutes);
+
+// Protected APIs
+app.use("/api/incidents", authMiddleware, incidentRoutes);
+app.use("/api/deployments", authMiddleware, deploymentRoutes);
+app.use("/api/activity", authMiddleware, activityRoutes);
 
 // Test route
 app.get("/", (req, res) => {

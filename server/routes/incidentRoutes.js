@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 const Incident = require("../models/Incident");
+const ActivityLog = require("../models/ActivityLog");
 
 // Allowed fields for creating and updating incidents
 const allowedFields = [
@@ -14,7 +15,7 @@ const allowedFields = [
   "assignedTo",
 ];
 
-// Extract only permitted fields from the request body
+// Extract only permitted fields
 const getAllowedFields = (body) => {
   const data = {};
 
@@ -27,13 +28,28 @@ const getAllowedFields = (body) => {
   return data;
 };
 
-// Check whether request body is a valid JSON object
+// Validate request body
 const isValidBody = (body) => {
   return (
     body !== null &&
     typeof body === "object" &&
     !Array.isArray(body)
   );
+};
+
+// Record activity without breaking the main API operation
+const logActivity = async (req, action, incidentId, details) => {
+  try {
+    await ActivityLog.create({
+      user: req.user.id,
+      action,
+      resource: "Incident",
+      resourceId: incidentId,
+      details,
+    });
+  } catch (error) {
+    console.error("Activity logging failed:", error.message);
+  }
 };
 
 // GET all incidents
@@ -102,6 +118,13 @@ router.post("/", async (req, res) => {
     const incidentData = getAllowedFields(req.body);
     const incident = await Incident.create(incidentData);
 
+    await logActivity(
+      req,
+      "CREATE",
+      incident._id.toString(),
+      `Created incident: ${incident.title}`
+    );
+
     res.status(201).json({
       success: true,
       message: "Incident created successfully",
@@ -159,6 +182,13 @@ router.patch("/:id", async (req, res) => {
       });
     }
 
+    await logActivity(
+      req,
+      "UPDATE",
+      incident._id.toString(),
+      `Updated incident: ${incident.title}`
+    );
+
     res.status(200).json({
       success: true,
       message: "Incident updated successfully",
@@ -199,6 +229,13 @@ router.delete("/:id", async (req, res) => {
         message: "Incident not found",
       });
     }
+
+    await logActivity(
+      req,
+      "DELETE",
+      incident._id.toString(),
+      `Deleted incident: ${incident.title}`
+    );
 
     res.status(200).json({
       success: true,
