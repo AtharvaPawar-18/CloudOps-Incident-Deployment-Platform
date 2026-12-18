@@ -4,6 +4,38 @@ const router = express.Router();
 
 const Incident = require("../models/Incident");
 
+// Allowed fields for creating and updating incidents
+const allowedFields = [
+  "title",
+  "service",
+  "severity",
+  "status",
+  "description",
+  "assignedTo",
+];
+
+// Extract only permitted fields from the request body
+const getAllowedFields = (body) => {
+  const data = {};
+
+  allowedFields.forEach((field) => {
+    if (body[field] !== undefined) {
+      data[field] = body[field];
+    }
+  });
+
+  return data;
+};
+
+// Check whether request body is a valid JSON object
+const isValidBody = (body) => {
+  return (
+    body !== null &&
+    typeof body === "object" &&
+    !Array.isArray(body)
+  );
+};
+
 // GET all incidents
 router.get("/", async (req, res) => {
   try {
@@ -15,6 +47,8 @@ router.get("/", async (req, res) => {
       data: incidents,
     });
   } catch (error) {
+    console.error("Fetch incidents error:", error);
+
     res.status(500).json({
       success: false,
       message: "Failed to fetch incidents",
@@ -39,9 +73,18 @@ router.get("/:id", async (req, res) => {
       data: incident,
     });
   } catch (error) {
-    res.status(400).json({
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid incident ID",
+      });
+    }
+
+    console.error("Fetch incident error:", error);
+
+    res.status(500).json({
       success: false,
-      message: "Invalid incident ID",
+      message: "Failed to fetch incident",
     });
   }
 });
@@ -49,7 +92,15 @@ router.get("/:id", async (req, res) => {
 // CREATE incident
 router.post("/", async (req, res) => {
   try {
-    const incident = await Incident.create(req.body);
+    if (!isValidBody(req.body)) {
+      return res.status(400).json({
+        success: false,
+        message: "Request body must be a valid object",
+      });
+    }
+
+    const incidentData = getAllowedFields(req.body);
+    const incident = await Incident.create(incidentData);
 
     res.status(201).json({
       success: true,
@@ -57,9 +108,18 @@ router.post("/", async (req, res) => {
       data: incident,
     });
   } catch (error) {
-    res.status(400).json({
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid incident data",
+      });
+    }
+
+    console.error("Create incident error:", error);
+
+    res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to create incident",
     });
   }
 });
@@ -67,9 +127,25 @@ router.post("/", async (req, res) => {
 // UPDATE incident
 router.patch("/:id", async (req, res) => {
   try {
+    if (!isValidBody(req.body)) {
+      return res.status(400).json({
+        success: false,
+        message: "Request body must be a valid object",
+      });
+    }
+
+    const incidentData = getAllowedFields(req.body);
+
+    if (Object.keys(incidentData).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No valid fields provided for update",
+      });
+    }
+
     const incident = await Incident.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      incidentData,
       {
         new: true,
         runValidators: true,
@@ -89,9 +165,25 @@ router.patch("/:id", async (req, res) => {
       data: incident,
     });
   } catch (error) {
-    res.status(400).json({
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid incident ID",
+      });
+    }
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid incident data",
+      });
+    }
+
+    console.error("Update incident error:", error);
+
+    res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to update incident",
     });
   }
 });
@@ -113,9 +205,18 @@ router.delete("/:id", async (req, res) => {
       message: "Incident deleted successfully",
     });
   } catch (error) {
-    res.status(400).json({
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid incident ID",
+      });
+    }
+
+    console.error("Delete incident error:", error);
+
+    res.status(500).json({
       success: false,
-      message: "Invalid incident ID",
+      message: "Failed to delete incident",
     });
   }
 });

@@ -1,8 +1,9 @@
+
 # CloudOps Incident & Deployment Management Platform
 
 A full-stack MERN application for tracking service incidents and managing deployment records through a dashboard and REST API.
 
-> **Project status:** Functional MVP. This app records and manages incidents/deployments; it does not connect to live cloud infrastructure, monitor production systems, or execute real CI/CD deployments.
+> **Project Status:** Functional MVP. This application records and manages incidents and deployments. It does not connect to live cloud infrastructure, monitor production systems, or execute real CI/CD deployments.
 
 ## Features
 
@@ -17,7 +18,7 @@ A full-stack MERN application for tracking service incidents and managing deploy
 ### Deployment Management
 - Create, view, update, and delete deployment records
 - Track service, version, environment, status, deployer, and description
-- Search deployment records and filter by environment/status
+- Search deployment records and filter by environment and status
 - View deployment summary statistics
 - Persist deployment status changes in MongoDB
 
@@ -26,16 +27,25 @@ A full-stack MERN application for tracking service incidents and managing deploy
 - Express REST API
 - MongoDB Atlas persistence using Mongoose
 - CORS and JSON request handling
-- API success/error response handling
+- API success and error response handling
 - Postman-based API checks
+- Request field allowlisting for incident creation and updates
+- Request body validation and empty PATCH rejection
 
 ## Tech Stack
 
-- **Frontend:** React, Vite, Axios, CSS
-- **Backend:** Node.js, Express
-- **Database:** MongoDB Atlas, Mongoose
-- **API testing:** Postman
-- **Version control:** Git, GitHub
+| Technology | Purpose |
+|---|---|
+| React | Frontend UI |
+| Vite | Frontend development server and build tool |
+| Axios | HTTP requests from frontend |
+| CSS | Responsive dashboard styling |
+| Node.js | Backend runtime |
+| Express.js | REST API |
+| MongoDB Atlas | Cloud database |
+| Mongoose | MongoDB schema and data validation |
+| Postman | API testing |
+| Git & GitHub | Version control and repository hosting |
 
 ## Architecture
 
@@ -76,7 +86,9 @@ CloudOps/
 │   ├── package.json
 │   └── .env                    # Local environment file (not committed)
 ├── postman/                    # Postman workspace/export files
-└── .gitignore
+├── screenshots/                 # Application screenshots (add before submission)
+├── .gitignore
+└── README.md
 ```
 
 ## Requirements
@@ -88,14 +100,14 @@ CloudOps/
 
 ## Setup and Run Locally
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/AtharvaPawar-18/CloudOps-Incident-Deployment-Platform.git
 cd CloudOps-Incident-Deployment-Platform
 ```
 
-### 2. Configure the backend
+### 2. Configure the Backend
 
 ```bash
 cd server
@@ -109,7 +121,9 @@ PORT=5000
 MONGO_URI=mongodb+srv://<username>:<password>@<cluster-host>/<database-name>?retryWrites=true&w=majority
 ```
 
-Replace the placeholders with your own database credentials and cluster details. **Never commit `.env` or share database credentials publicly.**
+Replace the placeholders with your own database credentials and cluster details.
+
+**Never commit `.env` or share database credentials publicly.**
 
 Start the backend:
 
@@ -119,7 +133,7 @@ npm run dev
 
 The API runs at `http://localhost:5000` when configured with the default port.
 
-### 3. Configure the frontend
+### 3. Configure the Frontend
 
 Open a second terminal:
 
@@ -129,9 +143,11 @@ npm install
 npm run dev
 ```
 
-Vite normally serves the frontend at `http://localhost:5173`.
+Vite normally serves the frontend at:
 
-Keep both terminals running while using the app.
+`http://localhost:5173`
+
+Keep both terminals running while using the application.
 
 ## API Endpoints
 
@@ -140,6 +156,8 @@ Base URLs:
 - Incidents: `http://localhost:5000/api/incidents`
 - Deployments: `http://localhost:5000/api/deployments`
 
+### Incident API
+
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/incidents` | List incidents |
@@ -147,34 +165,44 @@ Base URLs:
 | POST | `/api/incidents` | Create incident |
 | PATCH | `/api/incidents/:id` | Update incident fields/status |
 | DELETE | `/api/incidents/:id` | Delete incident |
+
+### Deployment API
+
+| Method | Endpoint | Purpose |
+|---|---|---|
 | GET | `/api/deployments` | List deployments |
 | GET | `/api/deployments/:id` | Get one deployment |
 | POST | `/api/deployments` | Create deployment |
 | PATCH | `/api/deployments/:id` | Update deployment fields/status |
 | DELETE | `/api/deployments/:id` | Delete deployment |
 
-### Incident fields
+### Incident Fields
 
-- `title` — required, 3–100 characters
-- `service` — required service name
-- `severity` — `Critical`, `High`, `Medium`, or `Low`
-- `status` — `Open`, `Investigating`, `Monitoring`, or `Resolved`
-- `description` — optional incident details
-- `assignedTo` — assignee (defaults to `Unassigned`)
+| Field | Description |
+|---|---|
+| `title` | Required, 3–100 characters |
+| `service` | Required service name |
+| `severity` | `Critical`, `High`, `Medium`, or `Low` |
+| `status` | `Open`, `Investigating`, `Monitoring`, or `Resolved` |
+| `description` | Optional incident details |
+| `assignedTo` | Assignee; defaults to `Unassigned` |
 
-### Deployment fields
+### Deployment Fields
 
-- `service` — service name
-- `version` — deployment version
-- `environment` — `Development`, `Staging`, or `Production`
-- `status` — `Pending`, `In Progress`, `Successful`, or `Failed`
-- `deployedBy` — deployer (defaults to `Admin`)
-- `description` — optional deployment notes
+| Field | Description |
+|---|---|
+| `service` | Service name |
+| `version` | Deployment version |
+| `environment` | `Development`, `Staging`, or `Production` |
+| `status` | `Pending`, `In Progress`, `Successful`, or `Failed` |
+| `deployedBy` | Deployer; defaults to `Admin` |
+| `description` | Optional deployment notes |
 
 ## Testing Performed
 
-Manual frontend and API checks were performed during development:
+Manual frontend and API checks were performed during development.
 
+### Frontend Checks
 - Incident form blocks submission when the required title is empty
 - Incident creation appears in the dashboard and updates summary counts
 - Incident search and status update work
@@ -182,22 +210,32 @@ Manual frontend and API checks were performed during development:
 - Incident deletion removes the record from the UI/database
 - Deployment search, environment/status filters, and Clear Filters work
 - Deployment status update persists after browser refresh
-- Invalid incident ID returns `400 Bad Request` with an error message
-- Invalid deployment ID returns `400 Bad Request` with an error message
 
-These are manual checks, not an automated test suite.
+### API Checks
+- Incident creation returns `201 Created`
+- Empty PATCH request returns `400 Bad Request`
+- Valid incident status update returns `200 OK`
+- Updated incident can be retrieved using GET
+- Updated status and assignee persist in MongoDB
+- Invalid incident ID returns `400 Bad Request`
+- Invalid deployment ID returns `400 Bad Request`
+
+These are manual checks performed using the UI and Postman, not an automated test suite.
 
 ## Screenshots
 
-Add screenshots of your running application here before final submission. Suggested images:
+Add screenshots of the running application here before final submission.
+
+Suggested screenshots:
 
 - Dashboard overview
-- Incident list with search/filter controls
+- Incident list with search and filter controls
 - Create Incident form
-- Deployment list with environment/status filters
-- Postman success response and invalid-ID error response
+- Deployment list with environment and status filters
+- Postman successful API response
+- Postman invalid-ID or validation error response
 
-For example, save images in a `screenshots/` folder and reference them like this:
+Save screenshots in a `screenshots/` folder and reference them like this:
 
 ```markdown
 ![CloudOps Dashboard](screenshots/dashboard.png)
@@ -205,20 +243,18 @@ For example, save images in a `screenshots/` folder and reference them like this
 
 ## AI-Assisted Development (Code0)
 
-The assessment requires documenting real Code0 usage. Fill this section only with tasks you actually completed using Code0 and independently checked.
+The assessment requires documenting genuine Code0 usage. The following task was performed using Code0 and independently verified.
 
 | Task | What I asked Code0 to help with | What I checked independently | Outcome |
 |---|---|---|---|
-| 1 | [Describe your real task] | [How you tested/reviewed it] | [Verified result] |
-| 2 | [Describe your real task] | [How you tested/reviewed it] | [Verified result] |
-| 3 | [Describe your real task] | [How you tested/reviewed it] | [Verified result] |
+| 1 | Review Incident CRUD routes and Mongoose schema for input validation, security, and error handling | Tested incident creation (201), empty PATCH rejection (400), valid status update (200), and GET retrieval in Postman. Confirmed updated status and assignee persisted in MongoDB | Added an allowlist for incident fields, request body validation, empty PATCH rejection, and improved error handling for invalid IDs, validation errors, and unexpected server failures |
 
-Do not claim Code0 performed work unless you actually used it. Include 3–5 genuine examples in the final assessment documentation.
+Additional Code0 tasks should be documented only after they have actually been performed and independently verified.
 
 ## Known Limitations
 
 - Deployment records are tracked in the application; the app does not deploy software to cloud environments.
-- Incident records are entered/managed in the app; it does not ingest live alerts from infrastructure or monitoring services.
+- Incident records are entered and managed in the app; it does not ingest live alerts from infrastructure or monitoring services.
 - Authentication and role-based access control are not currently implemented.
 - Testing is currently manual through the UI and Postman; an automated unit/integration test suite is not included.
 
@@ -226,7 +262,7 @@ Do not claim Code0 performed work unless you actually used it. Include 3–5 gen
 
 - User authentication and role-based permissions
 - Automated unit and integration tests
-- Live monitoring/alert integrations
+- Live monitoring and alert integrations
 - CI/CD integration for deployment automation
 - Audit history and incident activity timeline
 
